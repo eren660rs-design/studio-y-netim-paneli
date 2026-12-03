@@ -1,5 +1,8 @@
 import'./App.css';
 import { studio, rooms, members, trainers, lessons } from './data/stuidoData.js';
+import AppFooter from './components/AppFotter.jsx';
+import Toolbar from './components/Toolbar.jsx';
+import StatCard from './components/StatCard.jsx';
 
 
 export default function App() {
@@ -10,9 +13,9 @@ export default function App() {
         <h1 className="title"> Yönetim Paneli</h1>
       </header>
       <section className="stats" aria-label="stüdyo özeti">
-        <article><strong>{rooms.length}</strong><p>salon</p></article>
-        <article><strong>{members.length}</strong><p>Üye</p></article>
-        <article><strong>{trainers.length}</strong><p>Eğitmen</p></article>
+        <StatCard label="Toplam Salon" value={rooms.length} />
+        <StatCard label="Toplam Üye" value={members.length} />
+        <StatCard label="Toplam Eğitmen" value={trainers.length} />
       </section>
 
        <section className="schedule" aria-label="bugünün ders programı">
@@ -38,6 +41,10 @@ export default function App() {
           </tbody>
         </table>
       </section>
+
+
+      <Toolbar />
+      <AppFooter />
     </main>
   );
 
