@@ -9,9 +9,9 @@ export default function ScheduleTable({rows}) {
             </tr></thead>
             <tbody>
                 {rows.map((s) => (
-                    <tr keys = {s.id}>
+                    <tr key={s.id}>
                         <td>{s.time}</td>
-                        <td>{s.lesson}</td>
+                        <td>{s.name}</td>
                         <td>{s.room}</td>
                         <td>{s.trainer}</td>
                     </tr>

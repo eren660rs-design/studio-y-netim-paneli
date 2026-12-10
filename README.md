@@ -1,37 +1,62 @@
-# React + Vite
+# Rota Studio · Yönetici Paneli
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Müzik stüdyosu için React + Vite yönetim paneli.
 
-Currently, two official plugins are available:
+## Çalıştırma
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## Yönetici girişi
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Alan | Değer |
+|---|---|
+| Kullanıcı adı | `admin` |
+| Şifre | `Rota2026!` |
 
-## Expanding the ESLint configuration
+- **Beni hatırla** işaretlenirse oturum 30 gün açık kalır ve kullanıcı adı formda hazır gelir. İşaretlenmezse tarayıcı sekmesi kapanınca oturum kapanır.
+- Şifreyi değiştirmek için yeni şifrenin SHA-256 özetini alıp `src/auth.js` içindeki `PASSWORD_SHA256` değerine yaz:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+  ```bash
+  printf 'YeniSifre' | shasum -a 256
+  ```
 
-# studyo-yonetim-paneli
--hazırlayan: Eren Gazi Dikilitaş
--ders: BPR215 İNTERNET PROGRAMCILIĞI 
--kulannıcı: Stuio Yöneticisi
+> Not: Bu giriş yalnızca ön yüzde çalışır (sunucu yok). Panel internete açılacaksa giriş bir sunucuda doğrulanmalıdır.
 
-Salonlar ve Dersler
--[salon 1]:[vokal ses kayıt]
--[salon 2]:[mix master]
--[salon 3]:[full sistem]
+## Özellikler
 
-panelin amacı:
-randevu oluşturup salon kulanımını ve saatleri tutup ödemeleri tutmak ve günlük kazanç görmek
+- **Genel Bakış:** özet kartlar, gelir ve haftalık seans grafikleri, salonlar, kayan enstrüman şeridi, günün programı
+- **Salonlar:** salona tıklayınca öğretmenler, öğrenciler ve enstrümanlar; yeni öğretmen/öğrenci ekleme ve silme
+- **Seanslar:** seans ekleme (isteğe bağlı otomatik ödeme kaydı), CSV indir
+- **Öğrenci & Öğretmen:** arama, ekleme, salon değiştirme, aktif/pasif, CSV indir
+- **Enstrümanlar:** türe göre filtre, ekleme, Hazır/Bakımda durumu, CSV indir
+- **Kazançlar & Fatura:** grafikler, ödeme ekleme, fatura görüntüleme ve yazdırma / PDF kaydetme, CSV indir
 
-   Teknik bilgiler
-•⁠  ⁠Node.js: v26.13.1 | npm: 12.2.3
-•⁠  ⁠react: 19.2.9 | react-dom: 19.2.9
-•⁠  ⁠vite: 8.3.6 | @vitejs/plugin-react: 6.3.0
-•⁠  ⁠Dil ve stil: javaScript, ISX, CSS
-•⁠  ⁠Branch'ler: main, developer
- 
+Veriler tarayıcıda (`localStorage`) saklanır. Kenar çubuğundaki ↺ butonu örnek verilere döndürür.
+Fatura üzerindeki stüdyo adresi ve vergi bilgileri `src/data/stuidoData.js` dosyasındaki `studio` nesnesinden gelir.
+
+## Proje bilgileri
+
+- Hazırlayan: Eren Gazi Dikilitaş
+- Ders: BPR215 İnternet Programcılığı
+- Kullanıcı: Stüdyo Yöneticisi
+
+### Salonlar
+
+- Salon 1: vokal ses kayıt
+- Salon 2: mix master
+- Salon 3: full sistem
+
+### Panelin amacı
+
+Randevu oluşturmak, salon kullanımını ve saatleri tutmak, ödemeleri kaydetmek ve günlük kazancı görmek.
+
+### Teknik bilgiler
+
+- Node.js: v26.13.1 | npm: 12.2.3
+- react: 19.2.9 | react-dom: 19.2.9
+- vite: 8.3.6 | @vitejs/plugin-react: 6.3.0
+- Dil ve stil: JavaScript, JSX, CSS
+- Branch'ler: main, developer

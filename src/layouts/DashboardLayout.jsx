@@ -6,12 +6,12 @@ import AppFooter from "../components/AppFooter.jsx";
 import satırları görünür sırayı aşşağıdaki jsx kodları belirler 
 */
 
-export default function DashboardLayout({ children }) {
+export default function DashboardLayout({ children, nav, page, title, onSelect, session, onReset, onLogout }) {
   return (
     <div className="dashboard panel-layout">
-      <Sidebar />
+      <Sidebar nav={nav} page={page} onSelect={onSelect} session={session} onReset={onReset} onLogout={onLogout} />
       <div className="panel-body">
-        <Toolbar />
+        <Toolbar title={title} />
         <main>
           {children}
         </main>

@@ -1,40 +1,88 @@
+import { CalendarDays, Wallet, Users, Clock3, TrendingUp, BarChart3, Clock, DoorOpen, GraduationCap, ChevronRight } from 'lucide-react';
 import StatCard from "../components/StatCard.jsx";
 import ScheduleTable from "../components/ScheduleTable.jsx";
-import { rooms, members, trainers, sessions } from "../data/stuidoData.js";
+import { AnimatedCard } from '../components/AnimatedCard.jsx';
+import { AreaChart, BarChart } from '../components/Charts.jsx';
+import { Marquee } from '../components/Marquee.jsx';
+import { rooms, OPEN_HOURS, monthlyRevenue, currentMonth, weeklySessions } from "../data/stuidoData.js";
+import { InstrumentIcon, Progress } from './shared.jsx';
+import { tl } from '../utils.js';
 
-export default function HomePage() {
+export default function HomePage({ sessions, students, teachers, instruments, payments, goRoom }) {
+  const hours = sessions.reduce((s, x) => s + Number(x.hours), 0);
+  const todayTotal = sessions.reduce((s, x) => s + Number(x.price), 0);
+  const pending = payments.filter((p) => !p.paid);
+  const last = monthlyRevenue.at(-1);
+
+  // ScheduleTable'ın beklediği biçim: saat, ders, salon, eğitmen
+  const lessons = sessions.map((s) => ({
+    id: s.id,
+    time: s.time,
+    name: `${s.student} · ${s.type}`,
+    room: rooms.find((r) => r.id === s.roomId)?.name ?? '—',
+    trainer: s.teacher,
+  }));
+
   return (
     <>
       <section className="stats" aria-label="stüdyo özeti">
         <StatCard label="Toplam Salon" value={rooms.length} />
-        <StatCard label="Toplam Üye" value={members.length} />
-        <StatCard label="Toplam Eğitmen" value={trainers.length} />
+        <StatCard label="Toplam Öğrenci" value={students.length} />
+        <StatCard label="Toplam Öğretmen" value={teachers.length} />
       </section>
 
-       <section className="schedule" aria-label="bugünün ders programı">
-        <h2>Bugünün Ders Programı</h2>
-         <ScheduleTable rows={lessons} />
-        <table>
-          <thead>
-            <tr>
-              <th>Saat</th>
-              <th>Ders</th>
-              <th>Salon</th>
-              <th>Eğitmen</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lessons.map((lesson) => (
-              <tr key={lesson.id}>
-                <td>{lesson.time}</td>
-                <td>{lesson.name}</td>
-                <td>{lesson.room}</td>
-                <td>{lesson.trainer}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <section className="cards">
+        <AnimatedCard icon={CalendarDays} value={sessions.length} label="Bugünkü seans" hint={`${hours} saat · ${tl(todayTotal)}`} />
+        <AnimatedCard icon={Users} value={students.filter((s) => s.active).length} label="Aktif öğrenci" hint={`${teachers.length} öğretmen`} />
+        <AnimatedCard icon={Wallet} value={tl(last.total)} label={`${last.month} geliri`} hint={`${currentMonth.month} şimdiye kadar ${tl(currentMonth.total)}`} />
+        <AnimatedCard icon={Clock3} value={tl(pending.reduce((s, p) => s + p.amount, 0))} label="Bekleyen ödeme" hint={`${pending.length} kayıt`} />
+      </section>
+
+      <section className="panel">
+        <div className="panel-head"><h2><DoorOpen size={17} /> Salonlar</h2><small>Detay için tıkla</small></div>
+        <div className="mini-rooms">
+          {rooms.map((r) => {
+            const t = teachers.filter((x) => x.roomId === r.id);
+            const st = students.filter((x) => x.roomId === r.id).length;
+            const h = sessions.filter((s) => s.roomId === r.id).reduce((sum, s) => sum + Number(s.hours), 0);
+            return (
+              <button key={r.id} className="mini-room" onClick={() => goRoom(r.id)}>
+                <div className="mini-room-top"><strong>{r.name}</strong><ChevronRight size={15} /></div>
+                <small><GraduationCap size={13} /> {t[0]?.name ?? 'Öğretmen yok'}{t.length > 1 ? ` +${t.length - 1}` : ''}</small>
+                <small><Users size={13} /> {st} öğrenci</small>
+                <Progress value={h} max={OPEN_HOURS} />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="split">
+        <section className="panel">
+          <div className="panel-head"><h2><TrendingUp size={17} /> Aylık Gelir</h2><small>Son 6 ay</small></div>
+          <AreaChart data={monthlyRevenue} x="month" y="total" format={tl} />
+        </section>
+        <section className="panel">
+          <div className="panel-head"><h2><BarChart3 size={17} /> Haftalık Seans</h2><small>Bu hafta</small></div>
+          <BarChart data={weeklySessions} x="day" y="count" format={(v) => `${v} seans`} highlight={5} />
+        </section>
+      </div>
+
+      <section className="panel marquee-panel">
+        <span className="marquee-label">Enstrümanlar</span>
+        <Marquee duration={40}>
+          {instruments.map((i) => (
+            <span key={i.id} className="chip"><span className="chip-icon"><InstrumentIcon kind={i.kind} size={14} /></span>{i.name}</span>
+          ))}
+        </Marquee>
+      </section>
+
+      <section className="panel schedule" aria-label="bugünün ders programı">
+        <div className="panel-head"><h2><Clock size={17} /> Bugünün Ders Programı</h2><small>{sessions.length} seans</small></div>
+        {lessons.length === 0
+          ? <small>Bugün için seans yok.</small>
+          : <div className="table-wrap"><ScheduleTable rows={lessons} /></div>}
       </section>
     </>
   );
-} 
+}
