@@ -1,7 +1,7 @@
 import { Printer, AudioLines } from 'lucide-react';
-import { studio, VAT } from '../data/stuidoData.js';
-import { Modal } from '../pages/shared.jsx';
-import { tl, trDate, invoiceNo } from '../utils.js';
+import { studio, VAT } from '@/data/studioData.js';
+import { Modal } from '@/pages/shared.jsx';
+import { tl, trDate, invoiceNo } from '@/utils.js';
 
 
 export function Invoice({ payment, onClose }) {

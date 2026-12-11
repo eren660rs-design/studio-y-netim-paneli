@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AudioLines, User, Lock, Eye, EyeOff, LogIn } from 'lucide-react';
-import { login, lastUser } from '../auth.js';
-import { studio } from '../data/stuidoData.js';
+import { login, lastUser } from '@/auth.js';
+import { studio } from '@/data/studioData.js';
 
 export function Login({ onLogin }) {
   const remembered = lastUser();

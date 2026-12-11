@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Plus, Search, UserCheck, UserX, Trash2 } from 'lucide-react';
-import { rooms, instrumentKinds } from '../data/stuidoData.js';
+import { rooms, instrumentKinds } from '@/data/studioData.js';
 import { Avatar, CsvButton } from './shared.jsx';
-import { downloadCSV, confirmDelete, byName } from '../utils.js';
+import { downloadCSV, confirmDelete, byName } from '@/utils.js';
+import { runAction } from '@/hooks/useApi.js';
+import { createStudent, updateStudent, updateStudentStatus, deleteStudent, createTeacher, updateTeacher, deleteTeacher } from '@/services';
 
 const roomName = (id) => rooms.find((r) => r.id === id)?.name ?? '—';
 
@@ -21,14 +23,27 @@ export function People({ students, setStudents, teachers, setTeachers }) {
     .filter((p) => `${p.name} ${p.instrument}`.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')))
     .sort(byName);
 
-  const add = (e) => {
+  const add = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
-    setPeople([...people, { ...form, name: form.name.trim(), id: Date.now(), ...(isStudents && { active: true }) }]);
+    const { ok, data: created } = await runAction(() => (isStudents ? createStudent(form) : createTeacher(form)));
+    if (!ok) return;
+    setPeople((list) => [...list, created]);
     setForm(empty);
   };
-  const update = (id, patch) => setPeople(people.map((p) => (p.id === id ? { ...p, ...patch } : p)));
-  const remove = (p) => confirmDelete(p.name) && setPeople(people.filter((x) => x.id !== p.id));
+  const update = async (p, patch) => {
+    const next = { ...p, ...patch };
+    const { ok } = await runAction(() => {
+      if ('active' in patch) return updateStudentStatus(p.id, patch.active);
+      return isStudents ? updateStudent(p.id, next) : updateTeacher(p.id, next);
+    });
+    if (ok) setPeople((list) => list.map((x) => (x.id === p.id ? next : x)));
+  };
+  const remove = async (p) => {
+    if (!confirmDelete(p.name)) return;
+    const { ok } = await runAction(() => (isStudents ? deleteStudent(p.id) : deleteTeacher(p.id)));
+    if (ok) setPeople((list) => list.filter((x) => x.id !== p.id));
+  };
 
   const exportCsv = () => downloadCSV(isStudents ? 'ogrenciler' : 'ogretmenler', list, [
     { label: 'Ad Soyad', key: 'name' }, { label: 'Enstrüman', key: 'instrument' },
@@ -67,14 +82,14 @@ export function People({ students, setStudents, teachers, setTeachers }) {
                 <td><span className="name-cell"><Avatar name={p.name} /><strong>{p.name}</strong></span></td>
                 <td>{p.instrument}</td>
                 <td>
-                  <select className="inline-select" value={p.roomId} onChange={(e) => update(p.id, { roomId: e.target.value })} aria-label="Salon değiştir">
+                  <select className="inline-select" value={p.roomId} onChange={(e) => update(p, { roomId: e.target.value })} aria-label="Salon değiştir">
                     {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                   </select>
                 </td>
                 <td className="mono">{p.phone || '—'}</td>
                 {isStudents && (
                   <td>
-                    <button className={`status ${p.active ? 'ok' : 'wait'}`} onClick={() => update(p.id, { active: !p.active })}>
+                    <button className={`status ${p.active ? 'ok' : 'wait'}`} onClick={() => update(p, { active: !p.active })}>
                       {p.active ? <UserCheck size={14} /> : <UserX size={14} />}{p.active ? 'Aktif' : 'Pasif'}
                     </button>
                   </td>

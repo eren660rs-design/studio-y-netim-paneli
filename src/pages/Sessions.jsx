@@ -1,30 +1,38 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { rooms, serviceTypes } from '../data/stuidoData.js';
+import { rooms, serviceTypes } from '@/data/studioData.js';
 import { Badge, CsvButton } from './shared.jsx';
-import { tl, today, downloadCSV, confirmDelete } from '../utils.js';
+import { tl, today, downloadCSV, confirmDelete } from '@/utils.js';
+import { runAction } from '@/hooks/useApi.js';
+import { createSession, deleteSession, createPayment } from '@/services';
 
 const roomName = (id) => rooms.find((r) => r.id === id)?.name ?? '—';
 
-export function Sessions({ sessions, setSessions, students, teachers, payments, setPayments }) {
+export function Sessions({ sessions, setSessions, students, teachers, setPayments }) {
   const empty = { time: '', student: students[0]?.name ?? '', roomId: rooms[0].id, type: serviceTypes[0], hours: 1, teacher: teachers[0]?.name ?? '—' };
   const [form, setForm] = useState(empty);
   const [bill, setBill] = useState(true);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const price = rooms.find((r) => r.id === form.roomId).price * Number(form.hours || 0);
 
-  const add = (e) => {
+  const add = async (e) => {
     e.preventDefault();
     if (!form.time || !form.student) return;
-    setSessions([...sessions, { ...form, id: Date.now(), hours: Number(form.hours), price }]
-      .sort((a, b) => a.time.localeCompare(b.time)));
+    const { ok, data: created } = await runAction(() => createSession({ ...form, date: today(), price }));
+    if (!ok) return;
+    setSessions((list) => [...list, created].sort((a, b) => a.time.localeCompare(b.time)));
     if (bill) {
-      const no = Math.max(0, ...payments.map((p) => p.no)) + 1;
-      setPayments([...payments, { id: Date.now() + 1, no, client: form.student, service: form.type, amount: price, date: today(), paid: false }]);
+      // Fatura numarası (no) sunucuda verilir.
+      const res = await runAction(() => createPayment({ client: form.student, service: form.type, amount: price, date: today() }));
+      if (res.ok) setPayments((list) => [...list, res.data]);
     }
     setForm(empty);
   };
-  const remove = (s) => confirmDelete(`${s.time} ${s.student} seansı`) && setSessions(sessions.filter((x) => x.id !== s.id));
+  const remove = async (s) => {
+    if (!confirmDelete(`${s.time} ${s.student} seansı`)) return;
+    const { ok } = await runAction(() => deleteSession(s.id));
+    if (ok) setSessions((list) => list.filter((x) => x.id !== s.id));
+  };
 
   const exportCsv = () => downloadCSV('seanslar', sessions, [
     { label: 'Saat', key: 'time' }, { label: 'Öğrenci / Müşteri', key: 'student' },

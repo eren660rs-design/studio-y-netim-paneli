@@ -1,5 +1,5 @@
 import { AudioLines, LogOut, RotateCcw } from 'lucide-react';
-import { studio } from '../data/stuidoData.js';
+import { studio } from '@/data/studioData.js';
 
 export default function Sidebar({ nav, page, onSelect, session, onReset, onLogout }) {
   return (
@@ -18,7 +18,7 @@ export default function Sidebar({ nav, page, onSelect, session, onReset, onLogou
       <div className="admin">
         <span className="avatar">YÖ</span>
         <div className="grow"><strong>{session.name}</strong><small>@{session.user}</small></div>
-        <button className="icon-btn" onClick={onReset} title="Örnek verilere dön" aria-label="Örnek verilere dön"><RotateCcw size={16} /></button>
+        <button className="icon-btn" onClick={onReset} title="Verileri yenile" aria-label="Verileri yenile"><RotateCcw size={16} /></button>
         <button className="icon-btn" onClick={onLogout} title="Çıkış yap" aria-label="Çıkış yap"><LogOut size={16} /></button>
       </div>
     </aside>

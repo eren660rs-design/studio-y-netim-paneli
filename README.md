@@ -35,7 +35,7 @@ npm run dev
 - **Kazançlar & Fatura:** grafikler, ödeme ekleme, fatura görüntüleme ve yazdırma / PDF kaydetme, CSV indir
 
 Veriler tarayıcıda (`localStorage`) saklanır. Kenar çubuğundaki ↺ butonu örnek verilere döndürür.
-Fatura üzerindeki stüdyo adresi ve vergi bilgileri `src/data/stuidoData.js` dosyasındaki `studio` nesnesinden gelir.
+Fatura üzerindeki stüdyo adresi ve vergi bilgileri `src/data/studioData.js` dosyasındaki `studio` nesnesinden gelir.
 
 ## Proje bilgileri
 

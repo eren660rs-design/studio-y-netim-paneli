@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Plus, Trash2, CheckCircle2, Wrench } from 'lucide-react';
-import { rooms, instrumentKinds } from '../data/stuidoData.js';
+import { rooms, instrumentKinds } from '@/data/studioData.js';
 import { InstrumentIcon, CsvButton } from './shared.jsx';
-import { downloadCSV, confirmDelete } from '../utils.js';
+import { downloadCSV, confirmDelete } from '@/utils.js';
+import { runAction } from '@/hooks/useApi.js';
+import { createInstrument, updateInstrumentStatus, deleteInstrument } from '@/services';
 
 const roomName = (id) => rooms.find((r) => r.id === id)?.name ?? '—';
 
@@ -17,14 +19,23 @@ export function Instruments({ instruments, setInstruments }) {
   const total = instruments.reduce((s, i) => s + Number(i.count), 0);
   const broken = instruments.filter((i) => !i.ok).length;
 
-  const add = (e) => {
+  const add = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
-    setInstruments([...instruments, { ...form, name: form.name.trim(), count: Number(form.count), id: Date.now(), ok: true }]);
+    const { ok, data: created } = await runAction(() => createInstrument(form));
+    if (!ok) return;
+    setInstruments((list) => [...list, created]);
     setForm(empty);
   };
-  const toggle = (id) => setInstruments(instruments.map((i) => (i.id === id ? { ...i, ok: !i.ok } : i)));
-  const remove = (i) => confirmDelete(i.name) && setInstruments(instruments.filter((x) => x.id !== i.id));
+  const toggle = async (i) => {
+    const { ok } = await runAction(() => updateInstrumentStatus(i.id, !i.ok));
+    if (ok) setInstruments((list) => list.map((x) => (x.id === i.id ? { ...x, ok: !i.ok } : x)));
+  };
+  const remove = async (i) => {
+    if (!confirmDelete(i.name)) return;
+    const { ok } = await runAction(() => deleteInstrument(i.id));
+    if (ok) setInstruments((list) => list.filter((x) => x.id !== i.id));
+  };
 
   const exportCsv = () => downloadCSV('enstrumanlar', instruments, [
     { label: 'Enstrüman', key: 'name' }, { label: 'Tür', key: 'kind' },
@@ -60,7 +71,7 @@ export function Instruments({ instruments, setInstruments }) {
             <small>{i.kind} · {roomName(i.roomId)}</small>
             <div className="inst-foot">
               <span className="count">×{i.count}</span>
-              <button className={`status ${i.ok ? 'ok' : 'wait'}`} onClick={() => toggle(i.id)}>
+              <button className={`status ${i.ok ? 'ok' : 'wait'}`} onClick={() => toggle(i)}>
                 {i.ok ? <CheckCircle2 size={14} /> : <Wrench size={14} />}{i.ok ? 'Hazır' : 'Bakımda'}
               </button>
               <button className="icon-btn" aria-label={`${i.name} sil`} onClick={() => remove(i)}><Trash2 size={15} /></button>

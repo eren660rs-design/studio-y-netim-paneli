@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Wallet, Clock3, TrendingUp, CheckCircle2, CircleDashed, PieChart, FileText, Plus, Trash2 } from 'lucide-react';
-import { AnimatedCard } from '../components/AnimatedCard.jsx';
-import { AreaChart, HBars } from '../components/Charts.jsx';
-import { Invoice } from '../components/Invoice.jsx';
-import { monthlyRevenue, currentMonth, serviceTypes } from '../data/stuidoData.js';
+import { AnimatedCard } from '@/components/AnimatedCard.jsx';
+import { AreaChart, HBars } from '@/components/Charts.jsx';
+import { Invoice } from '@/components/Invoice.jsx';
+import { serviceTypes } from '@/data/studioData.js';
 import { Badge, CsvButton } from './shared.jsx';
-import { tl, trDate, today, downloadCSV, confirmDelete, invoiceNo } from '../utils.js';
+import { tl, trDate, today, downloadCSV, confirmDelete, invoiceNo } from '@/utils.js';
+import { runAction } from '@/hooks/useApi.js';
+import { createPayment, updatePaymentStatus, deletePayment } from '@/services';
 
-export function Revenue({ payments, setPayments, students }) {
+export function Revenue({ payments, setPayments, students, monthlyRevenue, currentMonth }) {
   const [invoice, setInvoice] = useState(null);
   const empty = { client: students[0]?.name ?? '', service: serviceTypes[0], amount: '', date: today() };
   const [form, setForm] = useState(empty);
@@ -16,22 +18,30 @@ export function Revenue({ payments, setPayments, students }) {
   const paid = payments.filter((p) => p.paid).reduce((s, p) => s + p.amount, 0);
   const pendingList = payments.filter((p) => !p.paid);
   const pending = pendingList.reduce((s, p) => s + p.amount, 0);
+  const last = monthlyRevenue.at(-1) ?? { month: '', total: 0 };
   const total6 = monthlyRevenue.reduce((s, m) => s + m.total, 0);
   const byService = serviceTypes
     .map((name) => ({ name, total: payments.filter((p) => p.service === name).reduce((s, p) => s + p.amount, 0) }))
     .filter((x) => x.total > 0);
   const sorted = [...payments].sort((a, b) => b.date.localeCompare(a.date) || b.no - a.no);
 
-  const add = (e) => {
+  const add = async (e) => {
     e.preventDefault();
-    const amount = Number(form.amount);
-    if (!form.client || !(amount > 0)) return;
-    const no = Math.max(0, ...payments.map((p) => p.no)) + 1;
-    setPayments([...payments, { ...form, amount, id: Date.now(), no, paid: false }]);
+    if (!form.client || !(Number(form.amount) > 0)) return;
+    const { ok, data: created } = await runAction(() => createPayment(form));
+    if (!ok) return;
+    setPayments((list) => [...list, created]);
     setForm(empty);
   };
-  const toggle = (id) => setPayments(payments.map((p) => (p.id === id ? { ...p, paid: !p.paid } : p)));
-  const remove = (p) => confirmDelete(`${invoiceNo(p)} numaralı kayıt`) && setPayments(payments.filter((x) => x.id !== p.id));
+  const toggle = async (p) => {
+    const { ok } = await runAction(() => updatePaymentStatus(p.id, !p.paid));
+    if (ok) setPayments((list) => list.map((x) => (x.id === p.id ? { ...x, paid: !p.paid } : x)));
+  };
+  const remove = async (p) => {
+    if (!confirmDelete(`${invoiceNo(p)} numaralı kayıt`)) return;
+    const { ok } = await runAction(() => deletePayment(p.id));
+    if (ok) setPayments((list) => list.filter((x) => x.id !== p.id));
+  };
 
   const exportCsv = () => downloadCSV('odemeler', sorted, [
     { label: 'Fatura No', get: invoiceNo }, { label: 'Tarih', get: (p) => trDate(p.date) },
@@ -43,7 +53,7 @@ export function Revenue({ payments, setPayments, students }) {
   return (
     <>
       <section className="cards three">
-        <AnimatedCard icon={Wallet} value={tl(monthlyRevenue.at(-1).total)} label={`${monthlyRevenue.at(-1).month} geliri`} hint={`6 ay toplam ${tl(total6)} · ${currentMonth.month} şimdiye kadar ${tl(currentMonth.total)}`} />
+        <AnimatedCard icon={Wallet} value={tl(last.total)} label={`${last.month} geliri`} hint={`6 ay toplam ${tl(total6)} · ${currentMonth.month} şimdiye kadar ${tl(currentMonth.total)}`} />
         <AnimatedCard icon={CheckCircle2} value={tl(paid)} label="Tahsil edilen" hint={`${payments.length - pendingList.length} ödeme`} />
         <AnimatedCard icon={Clock3} value={tl(pending)} label="Bekleyen ödeme" hint={`${pendingList.length} ödeme`} />
       </section>
@@ -83,7 +93,7 @@ export function Revenue({ payments, setPayments, students }) {
                 <td><Badge type={p.service} /></td>
                 <td>{tl(p.amount)}</td>
                 <td>
-                  <button className={`status ${p.paid ? 'ok' : 'wait'}`} onClick={() => toggle(p.id)}>
+                  <button className={`status ${p.paid ? 'ok' : 'wait'}`} onClick={() => toggle(p)}>
                     {p.paid ? <CheckCircle2 size={14} /> : <CircleDashed size={14} />}
                     {p.paid ? 'Ödendi' : 'Bekliyor'}
                   </button>

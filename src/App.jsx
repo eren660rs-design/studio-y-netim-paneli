@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { LayoutDashboard, CalendarDays, DoorOpen, Users, Wallet, Guitar } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, DoorOpen, Users, Wallet, Guitar, RotateCcw } from 'lucide-react';
 import './App.css';
 
-import * as seed from './data/stuidoData.js';
 import { getSession, logout } from './auth.js';
+import { useApi } from '@/hooks/useApi.js';
+import { getTodaySessions, getStudents, getTeachers, getInstruments, getPayments, getWeeklySessions, getMonthlyRevenue } from '@/services';
 
-import DashboardLayout from './layouts/DashboardLayout.jsx';
-import HomePage from './pages/HomePage.jsx';
-import { Login } from './pages/Login.jsx';
-import { Sessions } from './pages/Sessions.jsx';
-import { Rooms } from './pages/Rooms.jsx';
-import { People } from './pages/People.jsx';
-import { Instruments } from './pages/Instruments.jsx';
-import { Revenue } from './pages/Revenue.jsx';
-import { useStored } from './utils.js';
+import DashboardLayout from '@/layouts/DashboardLayout.jsx';
+import HomePage from '@/pages/HomePage.jsx';
+import { Login } from '@/pages/Login.jsx';
+import { Sessions } from '@/pages/Sessions.jsx';
+import { Rooms } from '@/pages/Rooms.jsx';
+import { People } from '@/pages/People.jsx';
+import { Instruments } from '@/pages/Instruments.jsx';
+import { Revenue } from '@/pages/Revenue.jsx';
 
 const NAV = [
   { id: 'overview', label: 'Genel Bakış', icon: LayoutDashboard, page: HomePage },
@@ -24,7 +24,10 @@ const NAV = [
   { id: 'revenue', label: 'Kazançlar & Fatura', icon: Wallet, page: Revenue },
 ];
 
-const KEYS = ['sessions', 'students', 'teachers', 'instruments', 'payments'];
+// useApi'ye verilen fonksiyonlar sabit kalsın diye bileşenin dışında tanımlanır.
+const loadInstruments = (options) => getInstruments({}, options);
+const loadPayments = (options) => getPayments({}, options);
+const EMPTY_REVENUE = { months: [], current: { month: '', total: 0 } };
 
 export default function App() {
   const [session, setSession] = useState(getSession);
@@ -35,26 +38,48 @@ export default function App() {
 function Dashboard({ session, onLogout }) {
   const [page, setPage] = useState('overview');
   const [openRoom, setOpenRoom] = useState(null);
-  const [sessions, setSessions] = useStored('ms2-sessions', seed.sessions);
-  const [students, setStudents] = useStored('ms2-students', seed.students);
-  const [teachers, setTeachers] = useStored('ms2-teachers', seed.teachers);
-  const [instruments, setInstruments] = useStored('ms2-instruments', seed.instruments);
-  const [payments, setPayments] = useStored('ms2-payments', seed.payments);
+
+  const sessions = useApi(getTodaySessions, []);
+  const students = useApi(getStudents, []);
+  const teachers = useApi(getTeachers, []);
+  const instruments = useApi(loadInstruments, []);
+  const payments = useApi(loadPayments, []);
+  const weekly = useApi(getWeeklySessions, []);
+  const revenue = useApi(getMonthlyRevenue, EMPTY_REVENUE);
+
+  const all = [sessions, students, teachers, instruments, payments, weekly, revenue];
+  const loading = all.some((x) => x.loading);
+  const error = all.find((x) => x.error)?.error;
+  const reloadAll = () => all.forEach((x) => x.reload());
 
   const current = NAV.find((n) => n.id === page);
   const Page = current.page;
   const goRoom = (id) => { setPage('rooms'); setOpenRoom(id); };
   const selectPage = (id) => { setPage(id); setOpenRoom(null); };
   const props = {
-    sessions, setSessions, students, setStudents, teachers, setTeachers,
-    instruments, setInstruments, payments, setPayments, openRoom, setOpenRoom, goRoom,
+    sessions: sessions.data, setSessions: sessions.setData,
+    students: students.data, setStudents: students.setData,
+    teachers: teachers.data, setTeachers: teachers.setData,
+    instruments: instruments.data, setInstruments: instruments.setData,
+    payments: payments.data, setPayments: payments.setData,
+    weeklySessions: weekly.data,
+    monthlyRevenue: revenue.data.months,
+    currentMonth: revenue.data.current,
+    openRoom, setOpenRoom, goRoom,
   };
 
-  const resetData = () => {
-    if (!window.confirm('Tüm değişiklikler silinip örnek verilere dönülsün mü?')) return;
-    try { KEYS.forEach((k) => localStorage.removeItem(`ms2-${k}`)); } catch { /* yok say */ }
-    location.reload();
-  };
+  let content = <Page {...props} />;
+  if (error) {
+    content = (
+      <section className="panel">
+        <h2>Veriler alınamadı</h2>
+        <p className="muted">{error.message}</p>
+        <button className="primary" onClick={reloadAll}><RotateCcw size={16} /> Tekrar dene</button>
+      </section>
+    );
+  } else if (loading) {
+    content = <section className="panel"><p className="muted">Yükleniyor…</p></section>;
+  }
 
   return (
     <DashboardLayout
@@ -63,10 +88,10 @@ function Dashboard({ session, onLogout }) {
       title={current.label}
       onSelect={selectPage}
       session={session}
-      onReset={resetData}
+      onReset={reloadAll}
       onLogout={onLogout}
     >
-      <Page {...props} />
+      {content}
     </DashboardLayout>
   );
 }

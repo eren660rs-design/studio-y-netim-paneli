@@ -1,18 +1,18 @@
 import { CalendarDays, Wallet, Users, Clock3, TrendingUp, BarChart3, Clock, DoorOpen, GraduationCap, ChevronRight } from 'lucide-react';
-import StatCard from "../components/StatCard.jsx";
-import ScheduleTable from "../components/ScheduleTable.jsx";
-import { AnimatedCard } from '../components/AnimatedCard.jsx';
-import { AreaChart, BarChart } from '../components/Charts.jsx';
-import { Marquee } from '../components/Marquee.jsx';
-import { rooms, OPEN_HOURS, monthlyRevenue, currentMonth, weeklySessions } from "../data/stuidoData.js";
+import StatCard from '@/components/StatCard.jsx';
+import ScheduleTable from '@/components/ScheduleTable.jsx';
+import { AnimatedCard } from '@/components/AnimatedCard.jsx';
+import { AreaChart, BarChart } from '@/components/Charts.jsx';
+import { Marquee } from '@/components/Marquee.jsx';
+import { rooms, OPEN_HOURS } from '@/data/studioData.js';
 import { InstrumentIcon, Progress } from './shared.jsx';
-import { tl } from '../utils.js';
+import { tl } from '@/utils.js';
 
-export default function HomePage({ sessions, students, teachers, instruments, payments, goRoom }) {
+export default function HomePage({ sessions, students, teachers, instruments, payments, monthlyRevenue, currentMonth, weeklySessions, goRoom }) {
   const hours = sessions.reduce((s, x) => s + Number(x.hours), 0);
   const todayTotal = sessions.reduce((s, x) => s + Number(x.price), 0);
   const pending = payments.filter((p) => !p.paid);
-  const last = monthlyRevenue.at(-1);
+  const last = monthlyRevenue.at(-1) ?? { month: '', total: 0 };
 
   // ScheduleTable'ın beklediği biçim: saat, ders, salon, eğitmen
   const lessons = sessions.map((s) => ({

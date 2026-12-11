@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { DoorOpen, GraduationCap, Users, Plus, Trash2, ChevronRight, Music } from 'lucide-react';
-import { rooms, OPEN_HOURS, instrumentKinds } from '../data/stuidoData.js';
+import { rooms, OPEN_HOURS, instrumentKinds } from '@/data/studioData.js';
 import { Progress, Avatar, InstrumentIcon, Modal } from './shared.jsx';
-import { tl, confirmDelete, byName } from '../utils.js';
+import { tl, confirmDelete, byName } from '@/utils.js';
+import { runAction } from '@/hooks/useApi.js';
+import { createStudent, deleteStudent, createTeacher, deleteTeacher } from '@/services';
 
 export function Rooms({ sessions, teachers, students, instruments, openRoom, setOpenRoom, ...rest }) {
   return (
@@ -49,11 +51,11 @@ function AddPerson({ label, onAdd }) {
   const [name, setName] = useState('');
   const [instrument, setInstrument] = useState(instrumentKinds[0]);
   const [phone, setPhone] = useState('');
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onAdd({ name: name.trim(), instrument, phone: phone.trim() });
-    setName(''); setPhone('');
+    // Kayıt başarısız olursa yazılanlar silinmesin.
+    if (await onAdd({ name: name.trim(), instrument, phone: phone.trim() })) { setName(''); setPhone(''); }
   };
   return (
     <form className="form compact" onSubmit={submit}>
@@ -72,10 +74,26 @@ function RoomDetail({ room, onClose, teachers, setTeachers, students, setStudent
   const st = students.filter((x) => x.roomId === room.id).sort(byName);
   const inst = instruments.filter((x) => x.roomId === room.id);
 
-  const addTeacher = (p) => setTeachers([...teachers, { ...p, id: Date.now(), roomId: room.id }]);
-  const addStudent = (p) => setStudents([...students, { ...p, id: Date.now(), roomId: room.id, active: true }]);
-  const removeTeacher = (p) => confirmDelete(p.name) && setTeachers(teachers.filter((x) => x.id !== p.id));
-  const removeStudent = (p) => confirmDelete(p.name) && setStudents(students.filter((x) => x.id !== p.id));
+  const addTeacher = async (p) => {
+    const { ok, data } = await runAction(() => createTeacher({ ...p, roomId: room.id }));
+    if (ok) setTeachers((list) => [...list, data]);
+    return ok;
+  };
+  const addStudent = async (p) => {
+    const { ok, data } = await runAction(() => createStudent({ ...p, roomId: room.id }));
+    if (ok) setStudents((list) => [...list, data]);
+    return ok;
+  };
+  const removeTeacher = async (p) => {
+    if (!confirmDelete(p.name)) return;
+    const { ok } = await runAction(() => deleteTeacher(p.id));
+    if (ok) setTeachers((list) => list.filter((x) => x.id !== p.id));
+  };
+  const removeStudent = async (p) => {
+    if (!confirmDelete(p.name)) return;
+    const { ok } = await runAction(() => deleteStudent(p.id));
+    if (ok) setStudents((list) => list.filter((x) => x.id !== p.id));
+  };
 
   return (
     <Modal title={room.name} onClose={onClose} wide>

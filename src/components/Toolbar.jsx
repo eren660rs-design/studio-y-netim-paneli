@@ -1,4 +1,4 @@
-import { studio } from '../data/stuidoData.js';
+import { studio } from '@/data/studioData.js';
 
 export default function Toolbar({ title }) {
   const date = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
