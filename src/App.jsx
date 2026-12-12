@@ -38,6 +38,7 @@ export default function App() {
 function Dashboard({ session, onLogout }) {
   const [page, setPage] = useState('overview');
   const [openRoom, setOpenRoom] = useState(null);
+  const [peopleTab, setPeopleTab] = useState('students');
 
   const sessions = useApi(getTodaySessions, []);
   const students = useApi(getStudents, []);
@@ -55,7 +56,8 @@ function Dashboard({ session, onLogout }) {
   const current = NAV.find((n) => n.id === page);
   const Page = current.page;
   const goRoom = (id) => { setPage('rooms'); setOpenRoom(id); };
-  const selectPage = (id) => { setPage(id); setOpenRoom(null); };
+  // tab yalnızca Öğrenci & Öğretmen sayfasında kullanılır: 'students' | 'teachers'
+  const goPage = (id, tab = 'students') => { setPage(id); setOpenRoom(null); setPeopleTab(tab); };
   const props = {
     sessions: sessions.data, setSessions: sessions.setData,
     students: students.data, setStudents: students.setData,
@@ -65,7 +67,7 @@ function Dashboard({ session, onLogout }) {
     weeklySessions: weekly.data,
     monthlyRevenue: revenue.data.months,
     currentMonth: revenue.data.current,
-    openRoom, setOpenRoom, goRoom,
+    openRoom, setOpenRoom, goRoom, goPage, peopleTab, setPeopleTab,
   };
 
   let content = <Page {...props} />;
@@ -86,7 +88,7 @@ function Dashboard({ session, onLogout }) {
       nav={NAV}
       page={page}
       title={current.label}
-      onSelect={selectPage}
+      onSelect={(id) => goPage(id)}
       session={session}
       onReset={reloadAll}
       onLogout={onLogout}

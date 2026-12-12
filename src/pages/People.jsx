@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { Plus, Search, UserCheck, UserX, Trash2 } from 'lucide-react';
+import { Plus, UserCheck, UserX, Trash2 } from 'lucide-react';
 import { rooms, instrumentKinds } from '@/data/studioData.js';
+import { Pagination } from '@/components/Pagination.jsx';
+import { SearchInput } from '@/components/SearchInput.jsx';
 import { Avatar, CsvButton } from './shared.jsx';
-import { downloadCSV, confirmDelete, byName } from '@/utils.js';
+import { downloadCSV, confirmDelete, byName, matches } from '@/utils.js';
 import { runAction } from '@/hooks/useApi.js';
+import { usePagination } from '@/hooks/usePagination.js';
 import { createStudent, updateStudent, updateStudentStatus, deleteStudent, createTeacher, updateTeacher, deleteTeacher } from '@/services';
 
 const roomName = (id) => rooms.find((r) => r.id === id)?.name ?? '—';
 
-export function People({ students, setStudents, teachers, setTeachers }) {
-  const [tab, setTab] = useState('students');
+export function People({ students, setStudents, teachers, setTeachers, peopleTab: tab, setPeopleTab: setTab }) {
   const [q, setQ] = useState('');
   const isStudents = tab === 'students';
   const people = isStudents ? students : teachers;
@@ -20,8 +22,9 @@ export function People({ students, setStudents, teachers, setTeachers }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const list = people
-    .filter((p) => `${p.name} ${p.instrument}`.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')))
+    .filter((p) => matches(q, p.name, p.instrument, roomName(p.roomId), p.phone))
     .sort(byName);
+  const { items, pager } = usePagination(list, { resetKey: `${tab}|${q}` });
 
   const add = async (e) => {
     e.preventDefault();
@@ -58,7 +61,7 @@ export function People({ students, setStudents, teachers, setTeachers }) {
           <button className={isStudents ? 'active' : ''} onClick={() => setTab('students')}>Öğrenciler ({students.length})</button>
           <button className={!isStudents ? 'active' : ''} onClick={() => setTab('teachers')}>Öğretmenler ({teachers.length})</button>
         </div>
-        <label className="search"><Search size={16} /><input placeholder="Ara" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <SearchInput value={q} onChange={setQ} placeholder="Ad, enstrüman, salon veya telefon ara" />
         <CsvButton onClick={exportCsv} />
       </div>
 
@@ -77,7 +80,7 @@ export function People({ students, setStudents, teachers, setTeachers }) {
           <thead><tr><th>Ad Soyad</th><th>Enstrüman</th><th>Salon</th><th>Telefon</th>{isStudents && <th>Durum</th>}<th /></tr></thead>
           <tbody>
             {list.length === 0 && <tr><td colSpan={6}><small>Kayıt bulunamadı.</small></td></tr>}
-            {list.map((p) => (
+            {items.map((p) => (
               <tr key={p.id} className={isStudents && !p.active ? 'dim' : ''}>
                 <td><span className="name-cell"><Avatar name={p.name} /><strong>{p.name}</strong></span></td>
                 <td>{p.instrument}</td>
@@ -99,6 +102,7 @@ export function People({ students, setStudents, teachers, setTeachers }) {
             ))}
           </tbody>
         </table>
+        <Pagination {...pager} />
       </section>
     </>
   );

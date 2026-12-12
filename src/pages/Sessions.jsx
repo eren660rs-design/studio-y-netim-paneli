@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { rooms, serviceTypes } from '@/data/studioData.js';
+import { Pagination } from '@/components/Pagination.jsx';
+import { SearchInput } from '@/components/SearchInput.jsx';
 import { Badge, CsvButton } from './shared.jsx';
-import { tl, today, downloadCSV, confirmDelete } from '@/utils.js';
+import { tl, today, downloadCSV, confirmDelete, matches } from '@/utils.js';
 import { runAction } from '@/hooks/useApi.js';
+import { usePagination } from '@/hooks/usePagination.js';
 import { createSession, deleteSession, createPayment } from '@/services';
 
 const roomName = (id) => rooms.find((r) => r.id === id)?.name ?? '—';
@@ -11,9 +14,13 @@ const roomName = (id) => rooms.find((r) => r.id === id)?.name ?? '—';
 export function Sessions({ sessions, setSessions, students, teachers, setPayments }) {
   const empty = { time: '', student: students[0]?.name ?? '', roomId: rooms[0].id, type: serviceTypes[0], hours: 1, teacher: teachers[0]?.name ?? '—' };
   const [form, setForm] = useState(empty);
+  const [q, setQ] = useState('');
   const [bill, setBill] = useState(true);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const price = rooms.find((r) => r.id === form.roomId).price * Number(form.hours || 0);
+
+  const list = sessions.filter((s) => matches(q, s.time, s.student, roomName(s.roomId), s.type, s.teacher));
+  const { items, pager } = usePagination(list, { resetKey: q });
 
   const add = async (e) => {
     e.preventDefault();
@@ -34,7 +41,7 @@ export function Sessions({ sessions, setSessions, students, teachers, setPayment
     if (ok) setSessions((list) => list.filter((x) => x.id !== s.id));
   };
 
-  const exportCsv = () => downloadCSV('seanslar', sessions, [
+  const exportCsv = () => downloadCSV('seanslar', list, [
     { label: 'Saat', key: 'time' }, { label: 'Öğrenci / Müşteri', key: 'student' },
     { label: 'Salon', get: (s) => roomName(s.roomId) }, { label: 'Tür', key: 'type' },
     { label: 'Süre (saat)', key: 'hours' }, { label: 'Öğretmen', key: 'teacher' },
@@ -62,13 +69,16 @@ export function Sessions({ sessions, setSessions, students, teachers, setPayment
       <section className="panel table-wrap">
         <div className="panel-head">
           <h2>Bugünün seansları <small>{sessions.length}</small></h2>
-          <CsvButton onClick={exportCsv} />
+          <div className="panel-tools">
+            <SearchInput value={q} onChange={setQ} placeholder="Seans ara" />
+            <CsvButton onClick={exportCsv} />
+          </div>
         </div>
         <table>
           <thead><tr><th>Saat</th><th>Öğrenci / Müşteri</th><th>Salon</th><th>Tür</th><th>Süre</th><th>Öğretmen</th><th>Ücret</th><th /></tr></thead>
           <tbody>
-            {sessions.length === 0 && <tr><td colSpan={8}><small>Bugün için seans yok.</small></td></tr>}
-            {sessions.map((s) => (
+            {list.length === 0 && <tr><td colSpan={8}><small>{q.trim() ? 'Kayıt bulunamadı.' : 'Bugün için seans yok.'}</small></td></tr>}
+            {items.map((s) => (
               <tr key={s.id}>
                 <td className="mono">{s.time}</td>
                 <td><strong>{s.student}</strong></td>
@@ -82,6 +92,7 @@ export function Sessions({ sessions, setSessions, students, teachers, setPayment
             ))}
           </tbody>
         </table>
+        <Pagination {...pager} />
       </section>
     </>
   );

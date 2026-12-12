@@ -4,12 +4,16 @@ import { AnimatedCard } from '@/components/AnimatedCard.jsx';
 import { AreaChart, HBars } from '@/components/Charts.jsx';
 import { Invoice } from '@/components/Invoice.jsx';
 import { serviceTypes } from '@/data/studioData.js';
+import { Pagination } from '@/components/Pagination.jsx';
+import { SearchInput } from '@/components/SearchInput.jsx';
 import { Badge, CsvButton } from './shared.jsx';
-import { tl, trDate, today, downloadCSV, confirmDelete, invoiceNo } from '@/utils.js';
+import { tl, trDate, today, downloadCSV, confirmDelete, invoiceNo, matches } from '@/utils.js';
 import { runAction } from '@/hooks/useApi.js';
+import { usePagination } from '@/hooks/usePagination.js';
 import { createPayment, updatePaymentStatus, deletePayment } from '@/services';
 
 export function Revenue({ payments, setPayments, students, monthlyRevenue, currentMonth }) {
+  const [q, setQ] = useState('');
   const [invoice, setInvoice] = useState(null);
   const empty = { client: students[0]?.name ?? '', service: serviceTypes[0], amount: '', date: today() };
   const [form, setForm] = useState(empty);
@@ -23,7 +27,10 @@ export function Revenue({ payments, setPayments, students, monthlyRevenue, curre
   const byService = serviceTypes
     .map((name) => ({ name, total: payments.filter((p) => p.service === name).reduce((s, p) => s + p.amount, 0) }))
     .filter((x) => x.total > 0);
-  const sorted = [...payments].sort((a, b) => b.date.localeCompare(a.date) || b.no - a.no);
+  const sorted = payments
+    .filter((p) => matches(q, invoiceNo(p), trDate(p.date), p.client, p.service, p.paid ? 'Ödendi' : 'Bekliyor'))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.no - a.no);
+  const { items, pager } = usePagination(sorted, { resetKey: q });
 
   const add = async (e) => {
     e.preventDefault();
@@ -80,12 +87,16 @@ export function Revenue({ payments, setPayments, students, monthlyRevenue, curre
       <section className="panel table-wrap">
         <div className="panel-head">
           <h2><FileText size={17} /> Ödemeler & Faturalar</h2>
-          <CsvButton onClick={exportCsv} />
+          <div className="panel-tools">
+            <SearchInput value={q} onChange={setQ} placeholder="Müşteri, fatura no veya durum ara" />
+            <CsvButton onClick={exportCsv} />
+          </div>
         </div>
         <table>
           <thead><tr><th>Fatura No</th><th>Tarih</th><th>Müşteri</th><th>Hizmet</th><th>Tutar</th><th>Durum</th><th /></tr></thead>
           <tbody>
-            {sorted.map((p) => (
+            {sorted.length === 0 && <tr><td colSpan={7}><small>Kayıt bulunamadı.</small></td></tr>}
+            {items.map((p) => (
               <tr key={p.id}>
                 <td className="mono">{invoiceNo(p)}</td>
                 <td className="mono">{trDate(p.date)}</td>
@@ -106,6 +117,7 @@ export function Revenue({ payments, setPayments, students, monthlyRevenue, curre
             ))}
           </tbody>
         </table>
+        <Pagination {...pager} />
       </section>
 
       {invoice && <Invoice payment={invoice} onClose={() => setInvoice(null)} />}

@@ -8,6 +8,10 @@ export const today = () => new Date().toISOString().slice(0, 10);
 
 export const byName = (a, b) => a.name.localeCompare(b.name, 'tr');
 
+// Arama kutusu: metin, verilen alanlardan herhangi birinde geçiyor mu?
+export const matches = (q, ...fields) =>
+  fields.join(' ').toLocaleLowerCase('tr').includes(q.trim().toLocaleLowerCase('tr'));
+
 export function useStored(key, initial) {
   const [value, setValue] = useState(() => {
     try { return JSON.parse(localStorage.getItem(key)) ?? initial; } catch { return initial; }

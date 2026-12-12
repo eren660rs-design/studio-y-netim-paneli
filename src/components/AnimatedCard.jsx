@@ -1,7 +1,9 @@
 // Üzerine gelince yükselen, ikonu dönen ve alt çizgisi dolan sade kart
-export function AnimatedCard({ icon: Icon, value, label, hint }) {
+// onClick verilirse kart ilgili ekrana götüren bir düğme olur.
+export function AnimatedCard({ icon: Icon, value, label, hint, onClick }) {
+  const Tag = onClick ? 'button' : 'article';
   return (
-    <article className="a-card">
+    <Tag className="a-card" onClick={onClick}>
       <div className="a-card-top">
         <p>{label}</p>
         <span className="a-card-icon"><Icon size={18} /></span>
@@ -9,6 +11,6 @@ export function AnimatedCard({ icon: Icon, value, label, hint }) {
       <strong>{value}</strong>
       {hint && <small>{hint}</small>}
       <span className="a-card-line" />
-    </article>
+    </Tag>
   );
 }

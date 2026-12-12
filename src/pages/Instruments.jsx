@@ -1,21 +1,27 @@
 import { useState } from 'react';
 import { Plus, Trash2, CheckCircle2, Wrench } from 'lucide-react';
 import { rooms, instrumentKinds } from '@/data/studioData.js';
+import { Pagination } from '@/components/Pagination.jsx';
+import { SearchInput } from '@/components/SearchInput.jsx';
 import { InstrumentIcon, CsvButton } from './shared.jsx';
-import { downloadCSV, confirmDelete } from '@/utils.js';
+import { downloadCSV, confirmDelete, matches } from '@/utils.js';
 import { runAction } from '@/hooks/useApi.js';
+import { usePagination } from '@/hooks/usePagination.js';
 import { createInstrument, updateInstrumentStatus, deleteInstrument } from '@/services';
 
 const roomName = (id) => rooms.find((r) => r.id === id)?.name ?? '—';
 
 export function Instruments({ instruments, setInstruments }) {
   const [filter, setFilter] = useState('Tümü');
+  const [q, setQ] = useState('');
   const empty = { name: '', kind: instrumentKinds[0], roomId: rooms[0].id, count: 1 };
   const [form, setForm] = useState(empty);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const kinds = ['Tümü', ...instrumentKinds.filter((k) => instruments.some((i) => i.kind === k))];
-  const list = filter === 'Tümü' ? instruments : instruments.filter((i) => i.kind === filter);
+  const list = instruments.filter((i) => (filter === 'Tümü' || i.kind === filter)
+    && matches(q, i.name, i.kind, roomName(i.roomId), i.ok ? 'Hazır' : 'Bakımda'));
+  const { items, pager } = usePagination(list, { size: 12, resetKey: `${filter}|${q}` });
   const total = instruments.reduce((s, i) => s + Number(i.count), 0);
   const broken = instruments.filter((i) => !i.ok).length;
 
@@ -37,7 +43,7 @@ export function Instruments({ instruments, setInstruments }) {
     if (ok) setInstruments((list) => list.filter((x) => x.id !== i.id));
   };
 
-  const exportCsv = () => downloadCSV('enstrumanlar', instruments, [
+  const exportCsv = () => downloadCSV('enstrumanlar', list, [
     { label: 'Enstrüman', key: 'name' }, { label: 'Tür', key: 'kind' },
     { label: 'Salon', get: (i) => roomName(i.roomId) }, { label: 'Adet', key: 'count' },
     { label: 'Durum', get: (i) => (i.ok ? 'Hazır' : 'Bakımda') },
@@ -59,12 +65,14 @@ export function Instruments({ instruments, setInstruments }) {
             <button key={k} className={filter === k ? 'active' : ''} onClick={() => setFilter(k)}>{k}</button>
           ))}
         </div>
+        <SearchInput value={q} onChange={setQ} placeholder="Enstrüman ara" />
         <span className="muted">{total} adet · {broken} bakımda</span>
         <CsvButton onClick={exportCsv} />
       </div>
 
       <section className="inst-grid">
-        {list.map((i) => (
+        {list.length === 0 && <small>Kayıt bulunamadı.</small>}
+        {items.map((i) => (
           <article key={i.id} className={`inst-card ${i.ok ? '' : 'dim'}`}>
             <span className="inst-icon"><InstrumentIcon kind={i.kind} size={30} /></span>
             <strong>{i.name}</strong>
@@ -79,6 +87,7 @@ export function Instruments({ instruments, setInstruments }) {
           </article>
         ))}
       </section>
+      <Pagination {...pager} />
     </>
   );
 }

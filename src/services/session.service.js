@@ -2,7 +2,7 @@
 import { request } from '../api.js';
 
 export function getTodaySessions(options) {
-  return request('/api/sessions/getTodaySessions', options);
+  return request('/api/music-sessions/getTodaySessions', options);
 }
 
 export function getSessions({ date, roomId, type } = {}, options) {
@@ -12,11 +12,11 @@ export function getSessions({ date, roomId, type } = {}, options) {
   if (roomId) query.set('roomId', roomId);
   if (type) query.set('type', type);
   const suffix = query.size ? `?${query}` : '';
-  return request(`/api/sessions/getSessions${suffix}`, options);
+  return request(`/api/music-sessions/getSessions${suffix}`, options);
 }
 
 export function getSessionById(sessionId, options) {
-  return request(`/api/sessions/getSessionById/${sessionId}`, options);
+  return request(`/api/music-sessions/getSessionById/${sessionId}`, options);
 }
 
 // Formdaki değerleri API’nin beklediği biçime çevirir.
@@ -34,13 +34,13 @@ function toSessionBody(values) {
 }
 
 export function createSession(values) {
-  return request('/api/sessions/createSession', { method: 'POST', body: toSessionBody(values) });
+  return request('/api/music-sessions/createSession', { method: 'POST', body: toSessionBody(values) });
 }
 
 export function updateSession(sessionId, values) {
-  return request(`/api/sessions/updateSession/${sessionId}`, { method: 'PUT', body: toSessionBody(values) });
+  return request(`/api/music-sessions/updateSession/${sessionId}`, { method: 'PUT', body: toSessionBody(values) });
 }
 
 export function deleteSession(sessionId) {
-  return request(`/api/sessions/deleteSession/${sessionId}`, { method: 'DELETE' });
+  return request(`/api/music-sessions/deleteSession/${sessionId}`, { method: 'DELETE' });
 }

@@ -230,6 +230,19 @@ tr.dim td { opacity: .5; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-icon { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
 
+/* ---------- Arama & sayfalama ---------- */
+.panel-head:has(.panel-tools) { flex-wrap: wrap; }
+.panel-tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: 1; min-width: 0; }
+.panel-tools .search { max-width: 320px; min-width: 0; }
+.panel-tools .search input { padding: 8px 0; }
+@media (max-width: 760px) { .panel-tools { flex-basis: 100%; } .panel-tools .search { max-width: none; } }
+.search input { min-width: 0; text-overflow: ellipsis; }
+.search:focus-within { border-color: var(--accent); }
+.pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; }
+.table-wrap .pagination { position: sticky; left: 0; }
+.pagination-nav { display: flex; align-items: center; gap: 10px; font-size: .88rem; }
+.pagination .ghost:disabled { opacity: .4; pointer-events: none; }
+
 /* ---------- Giriş ---------- */
 .login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background:
   radial-gradient(600px 300px at 50% 0%, var(--accent-soft), transparent 70%), var(--bg); }
@@ -324,7 +337,12 @@ tr.dim td { opacity: .5; }
 /* ---------- Ders iskeleti: main, StatCard, AppFooter ---------- */
 .panel-body > main { display: flex; flex-direction: column; gap: 16px; flex: 1; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.stats article { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+.stat-card { text-align: left; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+button.stat-card, button.a-card { cursor: pointer; }
+button.a-card { text-align: left; font: inherit; color: inherit; }
+button.stat-card { transition: border-color .2s, transform .2s; }
+button.stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+button.stat-card:focus-visible, button.a-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stats strong { display: block; font-size: 2rem; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
 .stats p { margin: 4px 0 0; color: var(--muted); font-size: .88rem; }
 @media (max-width: 720px) { .stats { grid-template-columns: 1fr; } }

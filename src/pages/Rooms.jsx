@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { DoorOpen, GraduationCap, Users, Plus, Trash2, ChevronRight, Music } from 'lucide-react';
 import { rooms, OPEN_HOURS, instrumentKinds } from '@/data/studioData.js';
+import { Pagination } from '@/components/Pagination.jsx';
 import { Progress, Avatar, InstrumentIcon, Modal } from './shared.jsx';
 import { tl, confirmDelete, byName } from '@/utils.js';
 import { runAction } from '@/hooks/useApi.js';
+import { usePagination } from '@/hooks/usePagination.js';
 import { createStudent, deleteStudent, createTeacher, deleteTeacher } from '@/services';
 
 export function Rooms({ sessions, teachers, students, instruments, openRoom, setOpenRoom, ...rest }) {
@@ -74,6 +76,9 @@ function RoomDetail({ room, onClose, teachers, setTeachers, students, setStudent
   const st = students.filter((x) => x.roomId === room.id).sort(byName);
   const inst = instruments.filter((x) => x.roomId === room.id);
 
+  const teacherPages = usePagination(t);
+  const studentPages = usePagination(st);
+
   const addTeacher = async (p) => {
     const { ok, data } = await runAction(() => createTeacher({ ...p, roomId: room.id }));
     if (ok) setTeachers((list) => [...list, data]);
@@ -103,7 +108,7 @@ function RoomDetail({ room, onClose, teachers, setTeachers, students, setStudent
         <h3><GraduationCap size={16} /> Öğretmenler <small>{t.length}</small></h3>
         <ul className="list">
           {t.length === 0 && <li><small>Bu salona henüz öğretmen atanmadı.</small></li>}
-          {t.map((p) => (
+          {teacherPages.items.map((p) => (
             <li key={p.id}>
               <Avatar name={p.name} />
               <div className="grow"><strong>{p.name}</strong><small>{p.instrument}{p.phone ? ` · ${p.phone}` : ''}</small></div>
@@ -111,6 +116,7 @@ function RoomDetail({ room, onClose, teachers, setTeachers, students, setStudent
             </li>
           ))}
         </ul>
+        <Pagination {...teacherPages.pager} />
         <AddPerson label="Öğretmen" onAdd={addTeacher} />
       </section>
 
@@ -118,7 +124,7 @@ function RoomDetail({ room, onClose, teachers, setTeachers, students, setStudent
         <h3><Users size={16} /> Öğrenciler <small>{st.length}</small></h3>
         <ul className="list">
           {st.length === 0 && <li><small>Bu salonda henüz öğrenci yok.</small></li>}
-          {st.map((p) => (
+          {studentPages.items.map((p) => (
             <li key={p.id} className={p.active ? '' : 'dim'}>
               <Avatar name={p.name} />
               <div className="grow"><strong>{p.name}</strong><small>{p.instrument}{p.phone ? ` · ${p.phone}` : ''}{p.active ? '' : ' · pasif'}</small></div>
@@ -126,6 +132,7 @@ function RoomDetail({ room, onClose, teachers, setTeachers, students, setStudent
             </li>
           ))}
         </ul>
+        <Pagination {...studentPages.pager} />
         <AddPerson label="Öğrenci" onAdd={addStudent} />
       </section>
 

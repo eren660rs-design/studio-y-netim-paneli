@@ -3,12 +3,14 @@ import StatCard from '@/components/StatCard.jsx';
 import ScheduleTable from '@/components/ScheduleTable.jsx';
 import { AnimatedCard } from '@/components/AnimatedCard.jsx';
 import { AreaChart, BarChart } from '@/components/Charts.jsx';
+import { Pagination } from '@/components/Pagination.jsx';
 import { Marquee } from '@/components/Marquee.jsx';
 import { rooms, OPEN_HOURS } from '@/data/studioData.js';
+import { usePagination } from '@/hooks/usePagination.js';
 import { InstrumentIcon, Progress } from './shared.jsx';
 import { tl } from '@/utils.js';
 
-export default function HomePage({ sessions, students, teachers, instruments, payments, monthlyRevenue, currentMonth, weeklySessions, goRoom }) {
+export default function HomePage({ sessions, students, teachers, instruments, payments, monthlyRevenue, currentMonth, weeklySessions, goRoom, goPage }) {
   const hours = sessions.reduce((s, x) => s + Number(x.hours), 0);
   const todayTotal = sessions.reduce((s, x) => s + Number(x.price), 0);
   const pending = payments.filter((p) => !p.paid);
@@ -23,19 +25,21 @@ export default function HomePage({ sessions, students, teachers, instruments, pa
     trainer: s.teacher,
   }));
 
+  const { items: lessonRows, pager } = usePagination(lessons);
+
   return (
     <>
       <section className="stats" aria-label="stüdyo özeti">
-        <StatCard label="Toplam Salon" value={rooms.length} />
-        <StatCard label="Toplam Öğrenci" value={students.length} />
-        <StatCard label="Toplam Öğretmen" value={teachers.length} />
+        <StatCard label="Toplam Salon" value={rooms.length} onClick={() => goPage('rooms')} />
+        <StatCard label="Toplam Öğrenci" value={students.length} onClick={() => goPage('people', 'students')} />
+        <StatCard label="Toplam Öğretmen" value={teachers.length} onClick={() => goPage('people', 'teachers')} />
       </section>
 
       <section className="cards">
-        <AnimatedCard icon={CalendarDays} value={sessions.length} label="Bugünkü seans" hint={`${hours} saat · ${tl(todayTotal)}`} />
-        <AnimatedCard icon={Users} value={students.filter((s) => s.active).length} label="Aktif öğrenci" hint={`${teachers.length} öğretmen`} />
-        <AnimatedCard icon={Wallet} value={tl(last.total)} label={`${last.month} geliri`} hint={`${currentMonth.month} şimdiye kadar ${tl(currentMonth.total)}`} />
-        <AnimatedCard icon={Clock3} value={tl(pending.reduce((s, p) => s + p.amount, 0))} label="Bekleyen ödeme" hint={`${pending.length} kayıt`} />
+        <AnimatedCard icon={CalendarDays} value={sessions.length} label="Bugünkü seans" hint={`${hours} saat · ${tl(todayTotal)}`} onClick={() => goPage('sessions')} />
+        <AnimatedCard icon={Users} value={students.filter((s) => s.active).length} label="Aktif öğrenci" hint={`${teachers.length} öğretmen`} onClick={() => goPage('people', 'students')} />
+        <AnimatedCard icon={Wallet} value={tl(last.total)} label={`${last.month} geliri`} hint={`${currentMonth.month} şimdiye kadar ${tl(currentMonth.total)}`} onClick={() => goPage('revenue')} />
+        <AnimatedCard icon={Clock3} value={tl(pending.reduce((s, p) => s + p.amount, 0))} label="Bekleyen ödeme" hint={`${pending.length} kayıt`} onClick={() => goPage('revenue')} />
       </section>
 
       <section className="panel">
@@ -81,7 +85,8 @@ export default function HomePage({ sessions, students, teachers, instruments, pa
         <div className="panel-head"><h2><Clock size={17} /> Bugünün Ders Programı</h2><small>{sessions.length} seans</small></div>
         {lessons.length === 0
           ? <small>Bugün için seans yok.</small>
-          : <div className="table-wrap"><ScheduleTable rows={lessons} /></div>}
+          : <div className="table-wrap"><ScheduleTable rows={lessonRows} /></div>}
+        <Pagination {...pager} />
       </section>
     </>
   );
