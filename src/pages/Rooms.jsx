@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { DoorOpen, GraduationCap, Users, Plus, Trash2, ChevronRight, Music } from 'lucide-react';
 import { rooms, OPEN_HOURS, instrumentKinds } from '@/data/studioData.js';
 import { Pagination } from '@/components/Pagination.jsx';
+import { SearchInput } from '@/components/SearchInput.jsx';
 import { Progress, Avatar, InstrumentIcon, Modal } from './shared.jsx';
-import { tl, confirmDelete, byName } from '@/utils.js';
+import { tl, confirmDelete, byName, matches } from '@/utils.js';
 import { runAction } from '@/hooks/useApi.js';
 import { usePagination } from '@/hooks/usePagination.js';
 import { createStudent, deleteStudent, createTeacher, deleteTeacher } from '@/services';
@@ -72,42 +73,50 @@ function AddPerson({ label, onAdd }) {
 }
 
 function RoomDetail({ room, onClose, teachers, setTeachers, students, setStudents, instruments }) {
-  const t = teachers.filter((x) => x.roomId === room.id).sort(byName);
-  const st = students.filter((x) => x.roomId === room.id).sort(byName);
-  const inst = instruments.filter((x) => x.roomId === room.id);
+  const [q, setQ] = useState('');
+  const hit = (p) => matches(q, p.name, p.instrument, p.phone);
+  const allT = teachers.filter((x) => x.roomId === room.id);
+  const allSt = students.filter((x) => x.roomId === room.id);
+  const allInst = instruments.filter((x) => x.roomId === room.id);
+  const t = allT.filter(hit).sort(byName);
+  const st = allSt.filter(hit).sort(byName);
+  const inst = allInst.filter((i) => matches(q, i.name, i.kind)).sort(byName);
+  const searching = q.trim() !== '';
 
-  const teacherPages = usePagination(t);
-  const studentPages = usePagination(st);
+  const teacherPages = usePagination(t, { size: 5, resetKey: q });
+  const studentPages = usePagination(st, { size: 5, resetKey: q });
+  const instPages = usePagination(inst, { size: 12, resetKey: q });
 
   const addTeacher = async (p) => {
-    const { ok, data } = await runAction(() => createTeacher({ ...p, roomId: room.id }));
+    const { ok, data } = await runAction(() => createTeacher({ ...p, roomId: room.id }), `Öğretmen eklendi: ${p.name}`);
     if (ok) setTeachers((list) => [...list, data]);
     return ok;
   };
   const addStudent = async (p) => {
-    const { ok, data } = await runAction(() => createStudent({ ...p, roomId: room.id }));
+    const { ok, data } = await runAction(() => createStudent({ ...p, roomId: room.id }), `Öğrenci eklendi: ${p.name}`);
     if (ok) setStudents((list) => [...list, data]);
     return ok;
   };
   const removeTeacher = async (p) => {
-    if (!confirmDelete(p.name)) return;
-    const { ok } = await runAction(() => deleteTeacher(p.id));
+    if (!(await confirmDelete(p.name))) return;
+    const { ok } = await runAction(() => deleteTeacher(p.id), `${p.name} silindi`);
     if (ok) setTeachers((list) => list.filter((x) => x.id !== p.id));
   };
   const removeStudent = async (p) => {
-    if (!confirmDelete(p.name)) return;
-    const { ok } = await runAction(() => deleteStudent(p.id));
+    if (!(await confirmDelete(p.name))) return;
+    const { ok } = await runAction(() => deleteStudent(p.id), `${p.name} silindi`);
     if (ok) setStudents((list) => list.filter((x) => x.id !== p.id));
   };
 
   return (
     <Modal title={room.name} onClose={onClose} wide>
       <p className="muted">{room.type} · {tl(room.price)} / saat · değişiklikler otomatik kaydedilir</p>
+      <SearchInput value={q} onChange={setQ} placeholder="Bu salonda kişi veya enstrüman ara" />
 
       <section className="detail-block">
-        <h3><GraduationCap size={16} /> Öğretmenler <small>{t.length}</small></h3>
+        <h3><GraduationCap size={16} /> Öğretmenler <small>{searching ? `${t.length} / ${allT.length}` : allT.length}</small></h3>
         <ul className="list">
-          {t.length === 0 && <li><small>Bu salona henüz öğretmen atanmadı.</small></li>}
+          {t.length === 0 && <li><small>{searching ? 'Aramaya uyan öğretmen yok.' : 'Bu salona henüz öğretmen atanmadı.'}</small></li>}
           {teacherPages.items.map((p) => (
             <li key={p.id}>
               <Avatar name={p.name} />
@@ -121,9 +130,9 @@ function RoomDetail({ room, onClose, teachers, setTeachers, students, setStudent
       </section>
 
       <section className="detail-block">
-        <h3><Users size={16} /> Öğrenciler <small>{st.length}</small></h3>
+        <h3><Users size={16} /> Öğrenciler <small>{searching ? `${st.length} / ${allSt.length}` : allSt.length}</small></h3>
         <ul className="list">
-          {st.length === 0 && <li><small>Bu salonda henüz öğrenci yok.</small></li>}
+          {st.length === 0 && <li><small>{searching ? 'Aramaya uyan öğrenci yok.' : 'Bu salonda henüz öğrenci yok.'}</small></li>}
           {studentPages.items.map((p) => (
             <li key={p.id} className={p.active ? '' : 'dim'}>
               <Avatar name={p.name} />
@@ -137,16 +146,17 @@ function RoomDetail({ room, onClose, teachers, setTeachers, students, setStudent
       </section>
 
       <section className="detail-block">
-        <h3><Music size={16} /> Enstrümanlar <small>{inst.length}</small></h3>
+        <h3><Music size={16} /> Enstrümanlar <small>{searching ? `${inst.length} / ${allInst.length}` : allInst.length}</small></h3>
         <div className="chips">
-          {inst.length === 0 && <small>Bu salonda enstrüman yok.</small>}
-          {inst.map((i) => (
+          {inst.length === 0 && <small>{searching ? 'Aramaya uyan enstrüman yok.' : 'Bu salonda enstrüman yok.'}</small>}
+          {instPages.items.map((i) => (
             <span key={i.id} className={`chip ${i.ok ? '' : 'dim'}`}>
               <span className="chip-icon"><InstrumentIcon kind={i.kind} size={14} /></span>
               {i.name} ×{i.count}
             </span>
           ))}
         </div>
+        <Pagination {...instPages.pager} />
       </section>
     </Modal>
   );

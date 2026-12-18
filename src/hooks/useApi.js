@@ -1,5 +1,6 @@
 // Servis fonksiyonlarını React içinde kullanmak için yardımcılar.
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from '@/feedback.js';
 
 // Sayfa açılınca veriyi çeker; sayfa kapanırsa istek iptal edilir.
 // fetcher modül seviyesinde tanımlı olmalı (her render'da yeni fonksiyon verilirse sürekli istek atar).
@@ -23,13 +24,15 @@ export function useApi(fetcher, initial) {
   return { data, setData, loading, error, reload };
 }
 
-// Ekleme / güncelleme / silme isteklerini çalıştırır; hata olursa kullanıcıya gösterir.
-// Kullanım: const { ok, data } = await runAction(() => createStudent(form));
-export async function runAction(fn) {
+// Ekleme / güncelleme / silme isteklerini çalıştırır; sonucu bildirim (toast) olarak gösterir.
+// Kullanım: const { ok, data } = await runAction(() => createStudent(form), 'Öğrenci eklendi');
+export async function runAction(fn, successMessage) {
   try {
-    return { ok: true, data: await fn() };
+    const data = await fn();
+    if (successMessage) toast(successMessage);
+    return { ok: true, data };
   } catch (e) {
-    window.alert(e.message || 'İşlem başarısız oldu.');
+    toast(e.message || 'İşlem başarısız oldu.', 'error');
     return { ok: false, data: null };
   }
 }

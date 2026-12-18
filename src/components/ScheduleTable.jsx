@@ -1,6 +1,6 @@
 export default function ScheduleTable({rows}) {
     return (
-        <table>
+        <table className="responsive">
             <thead><tr>
                 <th>Saat</th>
                 <th>Ders</th>
@@ -10,10 +10,10 @@ export default function ScheduleTable({rows}) {
             <tbody>
                 {rows.map((s) => (
                     <tr key={s.id}>
-                        <td>{s.time}</td>
-                        <td>{s.name}</td>
-                        <td>{s.room}</td>
-                        <td>{s.trainer}</td>
+                        <td className="mono" data-label="Saat">{s.time}</td>
+                        <td data-label="Ders">{s.name}</td>
+                        <td data-label="Salon">{s.room}</td>
+                        <td data-label="Eğitmen">{s.trainer}</td>
                     </tr>
                 ))}
             </tbody>

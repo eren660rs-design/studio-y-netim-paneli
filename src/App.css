@@ -91,7 +91,7 @@ small { color: var(--muted); }
 .bar-area { position: relative; flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border); }
 .bar { width: min(28px, 70%); border-radius: 4px 4px 0 0; background: var(--accent-soft); transition: background .2s, height .5s ease; }
 .bar.hl { background: var(--accent); }
-.bar-col:hover .bar { background: var(--text); }
+.bar-col:hover .bar, .bar-col.on .bar { background: var(--text); }
 .bar-tip { left: 50%; top: 0; transform: translate(-50%, -4px); }
 .bar-col small { font-size: .78rem; }
 
@@ -133,7 +133,7 @@ small { color: var(--muted); }
 .dim { opacity: .5; }
 
 .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: .78rem; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
-.t-kayıt { background: var(--accent); color: #fff; }
+.t-kayıt { background: var(--accent); color: var(--surface); }
 .t-prova { background: var(--text); color: var(--surface); }
 .t-mix { border-color: var(--accent); color: var(--accent); }
 .t-ders { border-color: var(--border); color: var(--muted); }
@@ -216,7 +216,7 @@ tr.dim td { opacity: .5; }
 .check input { position: absolute; opacity: 0; pointer-events: none; }
 .check .box { width: 18px; height: 18px; border: 1.5px solid var(--border); border-radius: 5px; display: grid; place-items: center; transition: background .15s, border-color .15s; }
 .check input:checked + .box { background: var(--accent); border-color: var(--accent); }
-.check input:checked + .box::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.check input:checked + .box::after { content: ""; width: 5px; height: 9px; border: solid var(--surface); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 .check input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -337,14 +337,19 @@ tr.dim td { opacity: .5; }
 /* ---------- Ders iskeleti: main, StatCard, AppFooter ---------- */
 .panel-body > main { display: flex; flex-direction: column; gap: 16px; flex: 1; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.stat-card { text-align: left; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+.stat-card {
+  display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px;
+}
 button.stat-card, button.a-card { cursor: pointer; }
 button.a-card { text-align: left; font: inherit; color: inherit; }
 button.stat-card { transition: border-color .2s, transform .2s; }
 button.stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 button.stat-card:focus-visible, button.a-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.stats strong { display: block; font-size: 2rem; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
-.stats p { margin: 4px 0 0; color: var(--muted); font-size: .88rem; }
+.stat-icon { width: 34px; height: 34px; display: grid; place-items: center; flex-shrink: 0; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.stat-body { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.stat-body strong { font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.stat-body > span { color: var(--muted); font-size: .88rem; }
 @media (max-width: 720px) { .stats { grid-template-columns: 1fr; } }
 .app-footer { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: .82rem; text-align: center; }
 
@@ -357,3 +362,112 @@ button.stat-card:focus-visible, button.a-card:focus-visible { outline: 2px solid
   .invoice { position: absolute; left: 0; top: 0; width: 100%; border: 0; padding: 0; }
   .no-print { display: none !important; }
 }
+
+/* ---------- Erişilebilirlik ---------- */
+/* Klavyeyle gezerken odaktaki öğe her zaman görünsün. */
+:where(button, a, select, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.search:focus-within { border-color: var(--accent); outline: 2px solid var(--accent-soft); }
+/* Küçük ikon butonlarının tıklama alanı ~44px olsun, görünüm değişmesin. */
+.icon-btn { position: relative; }
+.icon-btn::after { content: ''; position: absolute; inset: -8px; }
+/* Grafik değerleri klavyeyle de okunabilsin. */
+.chart-focus:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .a-card:hover, .a-card:hover .a-card-icon, button.stat-card:hover, .person:hover,
+  .mini-room:hover, .inst-card:hover, .inst-card:hover .inst-icon { transform: none; }
+}
+
+/* ---------- Bildirimler & onay ---------- */
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+.toast {
+  display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 14px; pointer-events: auto;
+  background: var(--text); color: var(--surface); border-radius: 12px; font-size: .9rem; box-shadow: 0 16px 32px -16px rgba(0,0,0,.45);
+  animation: pop .2s ease;
+}
+.toast span { flex: 1; min-width: 0; }
+.toast .icon-btn { color: inherit; opacity: .7; }
+.toast .icon-btn:hover { background: transparent; opacity: 1; }
+.toast.success svg:first-child { color: var(--accent-soft); }
+.toast.error { background: var(--danger); color: #fff; }
+.confirm-text { margin: -4px 0 4px; color: var(--muted); }
+.danger {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 0; border-radius: 9px;
+  background: var(--danger); color: #fff; font-weight: 600; cursor: pointer;
+}
+.danger:hover { filter: brightness(1.08); }
+:root[data-theme="dark"] .danger, :root[data-theme="dark"] .toast.error { color: #0a0a0a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .danger, :root:not([data-theme="light"]) .toast.error { color: #0a0a0a; } }
+
+/* ---------- Boş durum & iskelet ---------- */
+.empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 16px; text-align: center; white-space: normal; }
+.empty-icon { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 4px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+.empty strong { font-size: .95rem; }
+.empty small { max-width: 340px; }
+.empty .ghost { margin-top: 6px; }
+tbody tr.empty-row:hover td { background: none; }
+.inst-grid > .empty { grid-column: 1 / -1; }
+.skeleton {
+  display: block; border-radius: 8px;
+  background: linear-gradient(90deg, var(--track) 25%, var(--border) 50%, var(--track) 75%) 0 0 / 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+.page-skeleton { display: flex; flex-direction: column; gap: 16px; }
+.skeleton-card { display: flex; flex-direction: column; gap: 10px; }
+.error-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+
+/* ---------- Sayfalama numaraları & sıralama ---------- */
+.page-btn {
+  min-width: 30px; height: 30px; padding: 0 6px; border: 1px solid transparent; border-radius: 8px;
+  background: none; color: var(--muted); cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.page-btn:hover { border-color: var(--border); color: var(--text); }
+.page-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.page-gap { color: var(--muted); padding: 0 2px; }
+.pagination-nav { gap: 4px; flex-wrap: wrap; }
+.sort-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; margin: -2px -4px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.sort-btn svg { opacity: .45; }
+.sort-btn:hover { color: var(--text); }
+.sort-btn.active { color: var(--text); font-weight: 600; }
+.sort-btn.active svg { opacity: 1; color: var(--accent); }
+.actions-cell { text-align: right; width: 1%; }
+.actions-cell .icon-btn { display: inline-grid; }
+
+/* ---------- Filtreler ---------- */
+.filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.date-range, .date-filter { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
+.filter-input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+.modal .search { flex: none; padding: 0 0 0 12px; }
+.modal .search input { padding: 8px 0; }
+
+/* ---------- Dikkat gerektirenler ---------- */
+.attention { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.attention h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: .9rem; }
+.attention .list li { padding: 9px 0; }
+.link-btn { display: inline-flex; align-items: center; gap: 2px; margin-top: 8px; padding: 4px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+@media (max-width: 760px) { .attention { grid-template-columns: 1fr; } }
+
+/* ---------- Mobilde tablolar kart görünümüne geçer ---------- */
+@media (max-width: 640px) {
+  table.responsive thead { display: none; }
+  table.responsive, table.responsive tbody { display: block; }
+  table.responsive tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 12px; }
+  table.responsive td { display: block; padding: 0; border: 0; white-space: normal; min-width: 0; }
+  table.responsive td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; color: var(--muted); }
+  table.responsive td:first-child { grid-column: 1 / -1; }
+  table.responsive td.actions-cell { grid-column: 1 / -1; width: auto; }
+  table.responsive td.actions-cell .row-actions { justify-content: flex-end; }
+  table.responsive tr.empty-row { display: block; padding: 0; border: 0; }
+  table.responsive tbody tr:hover td { background: none; }
+  .table-wrap { overflow-x: visible; }
+}
+
+/* Sidebar alt satırı: avatar, ad ve üç ikon butonu sığsın. */
+.admin { gap: 6px; }
+.admin .grow { margin-left: 4px; }
+.admin .grow strong, .admin .grow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin .icon-btn { padding: 5px; }

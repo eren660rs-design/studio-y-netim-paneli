@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { askConfirm } from './feedback.js';
 
 export const tl = (n) => `₺${Number(n).toLocaleString('tr-TR')}`;
 
@@ -33,6 +34,7 @@ export function downloadCSV(filename, rows, columns) {
   URL.revokeObjectURL(a.href);
 }
 
-export const confirmDelete = (what) => window.confirm(`${what} silinsin mi?`);
+// Onay penceresi açar; kullanıcı "Sil" derse true döner. Kullanım: if (!(await confirmDelete('Ali'))) return;
+export const confirmDelete = (what) => askConfirm({ title: 'Silinsin mi?', message: `${what} kalıcı olarak silinecek. Bu işlem geri alınamaz.` });
 
 export const invoiceNo = (p) => `RS-${new Date(p.date).getFullYear()}-${String(p.no).padStart(4, '0')}`;

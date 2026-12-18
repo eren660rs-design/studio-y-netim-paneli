@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LayoutDashboard, CalendarDays, DoorOpen, Users, Wallet, Guitar, RotateCcw } from 'lucide-react';
 import './App.css';
 
 import { getSession, logout } from './auth.js';
 import { useApi } from '@/hooks/useApi.js';
+import { useHashRoute } from '@/hooks/useHashRoute.js';
+import { useTheme } from '@/hooks/useTheme.js';
+import { FeedbackHost } from '@/components/FeedbackHost.jsx';
+import { PageSkeleton } from '@/components/Skeleton.jsx';
+import { rooms, studio } from '@/data/studioData.js';
 import { getTodaySessions, getStudents, getTeachers, getInstruments, getPayments, getWeeklySessions, getMonthlyRevenue } from '@/services';
 
 import DashboardLayout from '@/layouts/DashboardLayout.jsx';
@@ -15,13 +20,15 @@ import { People } from '@/pages/People.jsx';
 import { Instruments } from '@/pages/Instruments.jsx';
 import { Revenue } from '@/pages/Revenue.jsx';
 
+// needs: sayfanın açılması için hangi verilerin yüklenmiş olması gerektiği.
+// Böylece bir sayfa, ilgisiz bir isteğin bitmesini beklemez.
 const NAV = [
-  { id: 'overview', label: 'Genel Bakış', icon: LayoutDashboard, page: HomePage },
-  { id: 'rooms', label: 'Salonlar', icon: DoorOpen, page: Rooms },
-  { id: 'sessions', label: 'Seanslar', icon: CalendarDays, page: Sessions },
-  { id: 'people', label: 'Öğrenci & Öğretmen', icon: Users, page: People },
-  { id: 'instruments', label: 'Enstrümanlar', icon: Guitar, page: Instruments },
-  { id: 'revenue', label: 'Kazançlar & Fatura', icon: Wallet, page: Revenue },
+  { id: 'overview', label: 'Genel Bakış', icon: LayoutDashboard, page: HomePage, needs: ['sessions', 'students', 'teachers', 'instruments', 'payments', 'weekly', 'revenue'] },
+  { id: 'rooms', label: 'Salonlar', icon: DoorOpen, page: Rooms, needs: ['sessions', 'students', 'teachers', 'instruments'] },
+  { id: 'sessions', label: 'Seanslar', icon: CalendarDays, page: Sessions, needs: ['sessions', 'students', 'teachers', 'payments'] },
+  { id: 'people', label: 'Öğrenci & Öğretmen', icon: Users, page: People, needs: ['students', 'teachers'] },
+  { id: 'instruments', label: 'Enstrümanlar', icon: Guitar, page: Instruments, needs: ['instruments'] },
+  { id: 'revenue', label: 'Kazançlar & Fatura', icon: Wallet, page: Revenue, needs: ['payments', 'students', 'revenue'] },
 ];
 
 // useApi'ye verilen fonksiyonlar sabit kalsın diye bileşenin dışında tanımlanır.
@@ -31,14 +38,30 @@ const EMPTY_REVENUE = { months: [], current: { month: '', total: 0 } };
 
 export default function App() {
   const [session, setSession] = useState(getSession);
-  if (!session) return <Login onLogin={setSession} />;
-  return <Dashboard session={session} onLogout={() => { logout(); setSession(null); }} />;
+  return (
+    <>
+      {session
+        ? <Dashboard session={session} onLogout={() => { logout(); setSession(null); }} />
+        : <Login onLogin={setSession} />}
+      <FeedbackHost />
+    </>
+  );
 }
 
 function Dashboard({ session, onLogout }) {
-  const [page, setPage] = useState('overview');
-  const [openRoom, setOpenRoom] = useState(null);
-  const [peopleTab, setPeopleTab] = useState('students');
+  // Hangi sayfa/salon/sekmenin açık olduğu adres çubuğundan okunur (#/rooms/gitar gibi).
+  const [route, navigate] = useHashRoute();
+  const current = NAV.find((n) => n.id === route.page) ?? NAV[0];
+  const page = current.id;
+  const openRoom = page === 'rooms' && rooms.some((r) => r.id === route.sub) ? route.sub : null;
+  const [theme, toggleTheme] = useTheme();
+  // tab yalnızca Öğrenci & Öğretmen sayfasında kullanılır: 'students' | 'teachers'
+  const peopleTab = page === 'people' && route.sub === 'teachers' ? 'teachers' : 'students';
+
+  useEffect(() => {
+    document.title = `${current.label} · ${studio.name}`;
+    window.scrollTo(0, 0);
+  }, [current]);
 
   const sessions = useApi(getTodaySessions, []);
   const students = useApi(getStudents, []);
@@ -48,16 +71,18 @@ function Dashboard({ session, onLogout }) {
   const weekly = useApi(getWeeklySessions, []);
   const revenue = useApi(getMonthlyRevenue, EMPTY_REVENUE);
 
-  const all = [sessions, students, teachers, instruments, payments, weekly, revenue];
-  const loading = all.some((x) => x.loading);
-  const error = all.find((x) => x.error)?.error;
-  const reloadAll = () => all.forEach((x) => x.reload());
+  const apis = { sessions, students, teachers, instruments, payments, weekly, revenue };
+  const needed = current.needs.map((k) => apis[k]);
+  const loading = needed.some((x) => x.loading);
+  const error = needed.find((x) => x.error)?.error;
+  const reloadAll = () => Object.values(apis).forEach((x) => x.reload());
 
-  const current = NAV.find((n) => n.id === page);
   const Page = current.page;
-  const goRoom = (id) => { setPage('rooms'); setOpenRoom(id); };
-  // tab yalnızca Öğrenci & Öğretmen sayfasında kullanılır: 'students' | 'teachers'
-  const goPage = (id, tab = 'students') => { setPage(id); setOpenRoom(null); setPeopleTab(tab); };
+  const goRoom = (id) => navigate('rooms', id);
+  const setOpenRoom = (id) => navigate('rooms', id ?? '');
+  // sub: sayfanın alt durumu (öğretmen sekmesi, ödeme filtresi vb.); öğrenciler varsayılan sekme olduğu için adrese yazılmaz.
+  const goPage = (id, sub = '') => navigate(id, sub === 'students' ? '' : sub);
+  const setPeopleTab = (tab) => goPage('people', tab);
   const props = {
     sessions: sessions.data, setSessions: sessions.setData,
     students: students.data, setStudents: students.setData,
@@ -67,20 +92,20 @@ function Dashboard({ session, onLogout }) {
     weeklySessions: weekly.data,
     monthlyRevenue: revenue.data.months,
     currentMonth: revenue.data.current,
-    openRoom, setOpenRoom, goRoom, goPage, peopleTab, setPeopleTab,
+    openRoom, setOpenRoom, goRoom, goPage, peopleTab, setPeopleTab, sub: route.sub,
   };
 
   let content = <Page {...props} />;
   if (error) {
     content = (
-      <section className="panel">
+      <section className="panel error-panel" role="alert">
         <h2>Veriler alınamadı</h2>
-        <p className="muted">{error.message}</p>
+        <p className="muted">{error.message}. Sunucunun çalıştığından emin olup tekrar dene.</p>
         <button className="primary" onClick={reloadAll}><RotateCcw size={16} /> Tekrar dene</button>
       </section>
     );
   } else if (loading) {
-    content = <section className="panel"><p className="muted">Yükleniyor…</p></section>;
+    content = <PageSkeleton />;
   }
 
   return (
@@ -92,6 +117,8 @@ function Dashboard({ session, onLogout }) {
       session={session}
       onReset={reloadAll}
       onLogout={onLogout}
+      theme={theme}
+      onToggleTheme={toggleTheme}
     >
       {content}
     </DashboardLayout>
