@@ -4,7 +4,8 @@ import { rooms, OPEN_HOURS, instrumentKinds } from '@/data/studioData.js';
 import { Pagination } from '@/components/Pagination.jsx';
 import { SearchInput } from '@/components/SearchInput.jsx';
 import { Progress, Avatar, InstrumentIcon, Modal } from './shared.jsx';
-import { tl, confirmDelete, byName, matches } from '@/utils.js';
+import { tl, confirmDelete, byName, matches, isValidPhone } from '@/utils.js';
+import { toast } from '@/feedback.js';
 import { runAction } from '@/hooks/useApi.js';
 import { usePagination } from '@/hooks/usePagination.js';
 import { createStudent, deleteStudent, createTeacher, deleteTeacher } from '@/services';
@@ -57,6 +58,10 @@ function AddPerson({ label, onAdd }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (!isValidPhone(phone)) {
+      toast('Telefon numarası yalnızca rakam ve boşluk içerebilir.', 'error');
+      return;
+    }
     // Kayıt başarısız olursa yazılanlar silinmesin.
     if (await onAdd({ name: name.trim(), instrument, phone: phone.trim() })) { setName(''); setPhone(''); }
   };

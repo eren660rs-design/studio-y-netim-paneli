@@ -13,6 +13,9 @@ export const byName = (a, b) => a.name.localeCompare(b.name, 'tr');
 export const matches = (q, ...fields) =>
   fields.join(' ').toLocaleLowerCase('tr').includes(q.trim().toLocaleLowerCase('tr'));
 
+// Boş bırakılabilir; doluysa yalnızca rakam ve boşluk kabul edilir.
+export const isValidPhone = (v) => !v.trim() || /^[\d\s]+$/.test(v.trim());
+
 export function useStored(key, initial) {
   const [value, setValue] = useState(() => {
     try { return JSON.parse(localStorage.getItem(key)) ?? initial; } catch { return initial; }

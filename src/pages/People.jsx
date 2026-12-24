@@ -6,7 +6,8 @@ import { SearchInput } from '@/components/SearchInput.jsx';
 import { SortTh } from '@/components/SortTh.jsx';
 import { EmptyRow } from '@/components/EmptyState.jsx';
 import { Avatar, CsvButton } from './shared.jsx';
-import { downloadCSV, confirmDelete, matches } from '@/utils.js';
+import { downloadCSV, confirmDelete, matches, isValidPhone } from '@/utils.js';
+import { toast } from '@/feedback.js';
 import { runAction } from '@/hooks/useApi.js';
 import { usePagination } from '@/hooks/usePagination.js';
 import { useSort } from '@/hooks/useSort.js';
@@ -42,6 +43,10 @@ export function People({ students, setStudents, teachers, setTeachers, peopleTab
   const add = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
+    if (!isValidPhone(form.phone)) {
+      toast('Telefon numarası yalnızca rakam ve boşluk içerebilir.', 'error');
+      return;
+    }
     const { ok, data: created } = await runAction(() => (isStudents ? createStudent(form) : createTeacher(form)), `${who} eklendi: ${form.name.trim()}`);
     if (!ok) return;
     setPeople((list) => [...list, created]);
